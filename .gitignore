@@ -1,0 +1,5 @@
+# Ignore local environment and runtime data
+.env
+*.log
+volumes/
+data/

@@ -1,0 +1,4 @@
+UIIP (unified intelligence & investigation platform) is one modular, AI-enabled platform for SIGINT, HUMINT, VISINT and investigation data. It draws on ECM, data management, search, knowledge graph, AI and integration technologies.
+=============================
+Version: v0r1m7
+Pushed to GitHub: 2026-12-31 00:10:38 IST

@@ -1,0 +1,13 @@
+{
+  "source": "HUMINT",
+  "type": "report",
+  "id": "HUM-2026-001",
+  "title": "Sample Human Source Report",
+  "entities": [
+    {"name": "Organization Alpha", "type": "Organization"},
+    {"name": "Person Beta", "type": "Person"}
+  ],
+  "content": "Sample text describing an event involving Organization Alpha and Person Beta.",
+  "classification": "UNCLASSIFIED//FOR EXERCISE",
+  "timestamp": "2026-12-30T12:00:00Z"
+}
