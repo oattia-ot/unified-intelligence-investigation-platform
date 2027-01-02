@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico?v=hades" sizes="any">
+<title>UIIP Control Panel</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@300;400;600&display=swap">
+<style>
+/* IBM (Carbon) style layer, loaded after /static/style.css */
+html body{margin:0;padding:0;min-height:100vh;display:grid;grid-template-columns:16rem minmax(0,1fr);grid-template-rows:3rem 1fr;background:#f4f4f4;color:#161616;font:400 14px/1.43 "IBM Plex Sans","Helvetica Neue",Arial,sans-serif}
+html body .topbar{grid-column:1/-1;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.75rem;padding:0 1rem;background:#161616;color:#fff;font-weight:600}
+html body .topbar img{width:32px;height:32px;object-fit:contain}
+html body aside{grid-column:1;position:sticky;top:3rem;align-self:stretch;height:calc(100vh - 3rem);width:auto;margin:0;padding:0;overflow:auto;background:#fff;color:#161616;border-right:1px solid #e0e0e0;box-sizing:border-box}
+html body aside .brand{padding:1rem;margin:0;color:#161616;font-weight:600;border-bottom:1px solid #e0e0e0}
+html body aside .brand small{display:block;color:#525252;font-weight:400}
+html body aside nav{display:flex;flex-direction:column;gap:0;padding:.5rem 0}
+html body aside nav button{margin:0;padding:.6rem 1rem;text-align:left;background:transparent;color:#525252;border:0;border-left:3px solid transparent}
+html body aside nav button:hover{background:#e8e8e8;color:#161616}
+html body aside nav button.active{background:#e0e0e0;color:#161616;border-left-color:#0f62fe;font-weight:600}
+html body main{grid-column:2;min-width:0;margin:0;padding:0 2rem 2rem;max-width:none}
+html body main header{display:flex;align-items:center;gap:1rem;padding:1.5rem 0 1rem}
+html body main header h1{margin:0 auto 0 0;font-size:2rem;font-weight:300}
+html body h2{font-size:1rem;font-weight:600}
+html body button{font:inherit;border-radius:0;cursor:pointer;min-height:2.5rem;padding:0 1rem;background:#393939;color:#fff;border:1px solid transparent}
+html body button:hover{background:#4c4c4c}
+html body button.primary,html body #refresh{background:#0f62fe;color:#fff}
+html body button.primary:hover,html body #refresh:hover{background:#0050e6}
+html body button.danger{background:#da1e28;color:#fff;border-color:#da1e28}
+html body button.danger:hover{background:#a2191f}
+html body button:disabled{background:#c6c6c6;color:#6f6f6f;cursor:not-allowed}
+html body .tabs button{background:transparent;color:#525252;border-bottom:2px solid #e0e0e0}
+html body .tabs button.active{color:#161616;border-bottom-color:#0f62fe;font-weight:600}
+html body input,html body select,html body textarea{font:inherit;min-height:2.5rem;padding:0 1rem;border:0;border-bottom:1px solid #8d8d8d;border-radius:0;background:#f4f4f4;color:#161616;box-sizing:border-box}
+html body input[type=checkbox],html body input[type=radio]{min-height:0;padding:0;accent-color:#0f62fe}
+html body :focus-visible{outline:2px solid #0f62fe;outline-offset:-2px}
+html body .topbar :focus-visible{outline-color:#fff}
+html body .panel,html body .tiles>div{background:#fff;color:#161616;border:0;border-radius:0;box-shadow:none}
+html body .panel{padding:1rem;margin:0 0 1rem}
+html body .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1px;margin-bottom:1rem}
+html body .tiles>div{padding:1rem;color:#525252}
+html body .tiles b{display:block;color:#161616;font-size:2rem;font-weight:300}
+html body .tiles code{display:block;margin-top:.5rem;overflow-wrap:anywhere}
+html body table{width:100%;border-collapse:collapse}
+html body th,html body td{padding:.75rem 1rem;text-align:left;border-bottom:1px solid #e0e0e0}
+html body th{background:#e0e0e0;font-weight:600}
+html body .scroll{overflow-x:auto}
+html body code,html body pre{font-family:"IBM Plex Mono",Menlo,Consolas,monospace}
+html body pre{background:#161616;color:#f4f4f4;padding:1rem;border-radius:0;overflow:auto}
+html body a{color:#0f62fe}
+html body dialog{border:0;border-radius:0}
+
+/* About page: information on the left, Hades artwork on the right */
+html body #about .about-layout{display:grid;grid-template-columns:minmax(18rem,.9fr) minmax(0,1.1fr);gap:1.5rem;align-items:stretch}
+html body #about .about-copy{min-width:0}
+html body #about .about-copy h2{margin-top:.25rem}
+html body #about .about-copy dl{display:grid;grid-template-columns:minmax(7rem,.4fr) minmax(0,1fr);gap:.65rem 1rem;margin:1.5rem 0 0}
+html body #about .about-copy dt{color:#525252;font-weight:600}
+html body #about .about-copy dd{margin:0;overflow-wrap:anywhere}
+html body #about .about-visual{min-width:0;display:flex;align-items:center}
+html body #about .about-visual img{display:block;width:100%;height:100%;min-height:24rem;max-height:38rem;object-fit:cover;object-position:center;border:1px solid #e0e0e0}
+html body #about .about-tagline{color:#525252;max-width:48rem}
+@media (max-width:900px){
+  html body #about .about-layout{grid-template-columns:minmax(0,1fr)}
+  html body #about .about-visual img{height:auto;min-height:0;max-height:none;aspect-ratio:16/9}
+}
+@media (max-width:700px){
+html body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}
+html body .topbar{min-height:3rem}
+html body aside{position:static;height:auto;border-right:0}
+html body aside nav{flex-direction:row;flex-wrap:wrap}
+html body main{grid-column:1;padding:0 1rem 1rem}
+html body #about .about-copy dl{grid-template-columns:minmax(6rem,.45fr) minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <img src="/favicon.ico?v=hades" width="32" height="32" alt="Hades, the UIIP icon">
+  <span>Unified Intelligence Investigation Platform</span>
+</div>
+<aside>
+  <div class="brand">UIIP <small>Control Panel v0r2m10</small></div>
+  <nav aria-label="Primary navigation">
+    <button data-view="dashboard" class="active">Dashboard</button>
+    <button data-view="environment">Environment</button>
+    <button data-view="logs">Logs</button>
+    <button data-view="about">About</button>
+  </nav>
+</aside>
+<main>
+  <header>
+    <h1 id="title">Dashboard</h1>
+    <span id="connection" role="status">Checking…</span>
+    <button id="refresh">Refresh</button>
+  </header>
+  <p id="alert" role="alert" hidden></p>
+  <section id="dashboard" class="active">
+    <div class="tiles">
+      <div>Running<b id="running">–</b></div>
+      <div>Unhealthy<b id="unhealthy">–</b></div>
+      <div>Platform<b id="state">–</b></div>
+      <div>Labs folder<code id="labs">–</code></div>
+    </div>
+    <div class="panel"><h2>Stack actions</h2><div id="actions"></div>
+      <div id="task" hidden>
+        <div class="task-head"><strong id="task-title"></strong><span id="task-time" role="timer"></span></div>
+        <p id="task-text" role="status"></p>
+        <div id="task-bar" role="progressbar" aria-label="Action progress"></div>
+        <ul id="task-items"></ul>
+        <div id="task-next" class="bar"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="bar"><h2>Services</h2><input id="filter" type="search" placeholder="Search services" aria-label="Search services"></div>
+      <div class="scroll"><table><thead><tr><th>Name</th><th>State</th><th>Health</th><th>Image</th><th>Ports</th><th>Actions</th></tr></thead><tbody id="services"></tbody></table></div>
+    </div>
+  </section>
+  <section id="environment">
+    <div class="panel">
+      <div class="bar"><h2>Settings</h2><span id="source"></span><button id="save" class="primary">Save changes</button></div>
+      <div id="groups" class="bar tabs"></div>
+      <div id="env"></div>
+    </div>
+  </section>
+  <section id="logs">
+    <div class="panel">
+      <div class="bar">
+        <h2>Command output</h2>
+        <input id="log-filter" type="search" placeholder="Search or filter logs…" aria-label="Search logs">
+        <button id="clear">Clear</button>
+      </div>
+      <pre id="log"></pre>
+    </div>
+  </section>
+  <section id="about">
+    <div class="panel about-layout">
+      <div class="about-copy">
+        <img src="/favicon.ico" width="96" height="96" alt="Hades, the UIIP icon">
+        <h2>Unified Intelligence Investigation Platform</h2>
+        <p class="about-tagline">From scattered clues to a complete picture.</p>
+        <p>UIIP brings intelligence sources and investigation workflows together, helping teams organize information, explore relationships, and turn fragmented evidence into a clearer operational picture.</p>
+        <dl>
+          <dt>Panel version</dt><dd>v0r2m10</dd>
+          <dt>Release date</dt><dd id="released">–</dd>
+          <dt>Platform version</dt><dd id="platform-version">–</dd>
+          <dt>Author</dt><dd>oattia-ot</dd>
+          <dt>Support</dt><dd><a href="https://github.com/oattia-ot/unified-intelligence-investigation-platform" target="_blank" rel="noopener">Star the project on GitHub</a></dd>
+          <dt>GitHub</dt><dd><a id="repo" target="_blank" rel="noopener">–</a></dd>
+          <dt>Hands-on labs</dt><dd><a href="http://localhost:7002/#labs" target="_blank" rel="noopener">Open in Investigation UI</a></dd>
+        </dl>
+      </div>
+      <div class="about-visual">
+        <img src="/static/uiip-hades-hero.png" alt="Hades holding a glowing basketball representing unified intelligence, surrounded by connected intelligence sources and investigation data">
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog"></dialog>
+<script src="/static/app.js"></script>
+<script src="/static/actions.js"></script>
+</body>
+</html>

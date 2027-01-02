@@ -1,0 +1,50 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deployment target (lab | staging)"
+        required: true
+        default: lab
+        type: choice
+        options:
+          - lab
+          - staging
+      confirm:
+        description: "Type 'deploy' to confirm"
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    name: Deploy UIIP stack
+    runs-on: ubuntu-latest
+    if: github.event.inputs.confirm == 'deploy'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare environment
+        run: |
+          set -euo pipefail
+          cd docker-labs
+          cp -n .env.example .env
+          # Optional overrides can be injected via repository secrets / variables
+          echo "Environment prepared for ${{ github.event.inputs.target }}"
+
+      - name: Validate compose
+        run: |
+          docker compose -f docker-labs/docker-compose.yml --env-file docker-labs/.env config >/dev/null
+
+      - name: Build and start stack
+        run: |
+          cd docker-labs
+          docker compose up -d --build
+          docker compose ps
+
+      - name: Summary
+        run: |
+          echo "UIIP stack started on target '${{ github.event.inputs.target }}'."
+          echo "Control panel default: http://localhost:7001"
+          echo "Investigation UI default: http://localhost:7002"
+          echo "Adjust ports via docker-labs/.env if needed."

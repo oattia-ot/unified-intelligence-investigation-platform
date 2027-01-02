@@ -1,0 +1,68 @@
+name: Security
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  secret-scan:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-scan:
+    name: Python dependency scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: pip-audit (control panel)
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r uiip-control-panel/requirements.txt || true
+      - name: pip-audit (investigation UI)
+        run: |
+          pip-audit -r uiip-investigation-ui/requirements.txt || true
+
+  image-scan:
+    name: Container image scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build dbt image
+        run: docker build -t uiip-dbt:security docker-labs/workspace/dbt
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+          ignore-unfixed: true
+      - name: Trivy image scan (dbt)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: image
+          image-ref: uiip-dbt:security
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+          ignore-unfixed: true
+
+  security-gate:
+    name: Security gate
+    needs: [secret-scan, dependency-scan, image-scan]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gate passed
+        run: echo "Security checks completed. Review reports above before deploying."

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate structure and Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required files
+        run: |
+          set -euo pipefail
+          test -f docker-labs/.env.example
+          test -f docker-labs/docker-compose.yml
+          test -f docker-labs/scripts/start-uiip.sh
+          test -f uiip-control-panel/app.py
+          test -f uiip-investigation-ui/app.py
+          test -f VERSION.md
+          echo "Required files present"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install control panel deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r uiip-control-panel/requirements.txt
+
+      - name: Syntax-check Python apps
+        run: |
+          python -m py_compile uiip-control-panel/app.py
+          python -m py_compile uiip-investigation-ui/app.py
+
+      - name: Validate docker compose config
+        run: |
+          docker compose -f docker-labs/docker-compose.yml --env-file docker-labs/.env.example config >/dev/null
+          echo "docker compose config OK"
+
+  build-dbt-image:
+    name: Build local dbt image (smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build dbt Dockerfile
+        run: |
+          docker build -t uiip-dbt:ci docker-labs/workspace/dbt

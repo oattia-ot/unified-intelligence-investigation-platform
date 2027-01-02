@@ -1,0 +1,87 @@
+name: Security Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deployment target"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+      confirm:
+        description: "Type 'security-deploy' to confirm"
+        required: true
+        type: string
+
+jobs:
+  security-checks:
+    name: Pre-deploy security checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: pip-audit
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r uiip-control-panel/requirements.txt
+          pip-audit -r uiip-investigation-ui/requirements.txt
+      - name: Build and scan dbt image
+        run: docker build -t uiip-dbt:deploy docker-labs/workspace/dbt
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: image
+          image-ref: uiip-dbt:deploy
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+  deploy:
+    name: Deploy after security gate
+    needs: security-checks
+    runs-on: ubuntu-latest
+    if: github.event.inputs.confirm == 'security-deploy'
+    environment: ${{ github.event.inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare environment
+        run: |
+          set -euo pipefail
+          cd docker-labs
+          cp -n .env.example .env
+          # Production/staging overrides should come from secrets, not committed files
+          if [ -n "${UIIP_CONTROL_PORT:-}" ]; then
+            sed -i "s/^UIIP_CONTROL_PORT=.*/UIIP_CONTROL_PORT=${UIIP_CONTROL_PORT}/" .env || echo "UIIP_CONTROL_PORT=${UIIP_CONTROL_PORT}" >> .env
+          fi
+          if [ -n "${UIIP_UI_PORT:-}" ]; then
+            sed -i "s/^UIIP_UI_PORT=.*/UIIP_UI_PORT=${UIIP_UI_PORT}/" .env || echo "UIIP_UI_PORT=${UIIP_UI_PORT}" >> .env
+          fi
+          echo "Environment prepared for ${{ github.event.inputs.target }}"
+        env:
+          UIIP_CONTROL_PORT: ${{ vars.UIIP_CONTROL_PORT }}
+          UIIP_UI_PORT: ${{ vars.UIIP_UI_PORT }}
+      - name: Validate compose
+        run: docker compose -f docker-labs/docker-compose.yml --env-file docker-labs/.env config >/dev/null
+      - name: Deploy stack
+        run: |
+          cd docker-labs
+          docker compose up -d --build
+          docker compose ps
+      - name: Post-deploy note
+        run: |
+          echo "Security-gated deploy completed for target '${{ github.event.inputs.target }}'."
+          echo "Default URLs (adjust via .env):"
+          echo "  Control panel: http://localhost:7001"
+          echo "  Investigation UI: http://localhost:7002"
+          echo "Rotate demo credentials before any non-lab use."

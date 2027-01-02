@@ -1,0 +1,288 @@
+name: uiip-platform
+
+services:
+  kafka:
+    image: apache/kafka:latest
+    container_name: uiip-kafka
+    # Official image runs as uid 1000; run as root so it can write the log directory (lab only)
+    user: "0:0"
+    ports:
+      - "${KAFKA_PORT:-7011}:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://uiip-kafka:9092,EXTERNAL://localhost:7011
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      # Explicit log dir the process can write
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    volumes:
+      - kafka_data:/tmp/kraft-combined-logs
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+      
+  nifi:
+    image: apache/nifi:latest
+    container_name: uiip-nifi
+    ports:
+      - "${NIFI_PORT:-7012}:8443"
+    environment:
+      # NiFi 2.x is HTTPS-only
+      NIFI_WEB_HTTPS_HOST: 0.0.0.0
+      NIFI_WEB_HTTPS_PORT: 8443
+      NIFI_WEB_PROXY_HOST: localhost:${NIFI_PORT:-7012}
+      # Single-user login (password ≥ 12 characters)
+      SINGLE_USER_CREDENTIALS_USERNAME: ${NIFI_ADMIN:-admin}
+      SINGLE_USER_CREDENTIALS_PASSWORD: ${NIFI_ADMIN_PASSWORD:-uiip_demo_password}
+      # Heap
+      NIFI_JVM_HEAP_INIT: 2g
+      NIFI_JVM_HEAP_MAX: 4g
+    volumes:
+      - nifi_data:/opt/nifi/nifi-current/logs
+      - nifi_conf:/opt/nifi/nifi-current/conf
+      - nifi_database:/opt/nifi/nifi-current/database_repository
+      - nifi_flowfile:/opt/nifi/nifi-current/flowfile_repository
+      - nifi_content:/opt/nifi/nifi-current/content_repository
+      - nifi_provenance:/opt/nifi/nifi-current/provenance_repository
+      - nifi_state:/opt/nifi/nifi-current/state
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - kafka
+    healthcheck:
+      test: ["CMD", "curl", "-kf", "https://localhost:8443/nifi"]
+      interval: 30s
+      timeout: 10s
+      retries: 12
+      start_period: 120s
+ 
+  mongodb:
+    image: mongo:7
+    container_name: uiip-mongodb
+    ports:
+      - "${MONGO_PORT:-7016}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-uiip}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-uiip_demo_password}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  neo4j:
+    image: neo4j:5
+    container_name: uiip-neo4j
+    ports:
+      - "${NEO4J_HTTP_PORT:-7017}:7474"
+      - "${NEO4J_BOLT_PORT:-7018}:7687"
+    environment:
+      NEO4J_AUTH: ${NEO4J_AUTH:-neo4j/uiip_demo_password}
+      NEO4J_PLUGINS: '["apoc"]'
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "uiip_demo_password", "RETURN 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 45s
+
+  opensearch:
+    image: opensearchproject/opensearch:2
+    container_name: uiip-opensearch
+    ports:
+      - "${OPENSEARCH_PORT:-7019}:9200"
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: uiip-keycloak
+    command: start-dev
+    ports:
+      - "${KEYCLOAK_PORT:-7023}:8080"
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-uiip_demo_password}
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 45s
+
+  minio:
+    image: soldevelo/minio:latest
+    container_name: uiip-minio
+    ports:
+      - "${MINIO_API_PORT:-7020}:9000"
+      - "${MINIO_CONSOLE_PORT:-7021}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-uiip}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-uiip_demo_password}
+    command: server /bitnami/minio/data --console-address ":9001"
+    volumes:
+      - minio_data:/bitnami/minio/data
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+
+  tika:
+    image: apache/tika:latest
+    container_name: uiip-tika
+    ports:
+      - "${TIKA_PORT:-7013}:9998"
+    healthcheck:
+      test: ["CMD-SHELL", "ps -ef | grep -v grep | grep -q java || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: uiip-grafana
+    ports:
+      - "${GRAFANA_PORT:-7022}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-uiip_demo_password}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - opensearch
+
+  nutch:
+    image: apache/nutch:latest
+    platform: linux/amd64          # ← added for Apple Silicon
+    container_name: uiip-nutch
+    command: ["bash", "-c", "echo 'Nutch ready. Use docker exec -it uiip-nutch bash to run crawls.' && sleep infinity"]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f sleep || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "${NUTCH_SERVER_PORT:-7010}:8081"
+    volumes:
+      - nutch_data:/opt/nutch/runtime/local
+      - ./workspace/nutch-seeds:/seeds:ro
+      - ./workspace/nutch-config/nutch-site.xml:/opt/nutch/runtime/local/conf/nutch-site.xml
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - kafka
+
+  dbt:
+    # No host port: dbt is used via docker exec only (validated)
+    build:
+      context: ./workspace/dbt
+      dockerfile: Dockerfile
+    image: uiip-dbt:local
+    container_name: uiip-dbt
+    command: ["bash", "-c", "echo 'dbt ready. Use docker exec -it uiip-dbt bash' && sleep infinity"]
+    healthcheck:
+      test: ["CMD", "dbt", "--version"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
+    volumes:
+      - ./workspace/dbt:/usr/app
+    working_dir: /usr/app
+    networks:
+      - uiip-net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mongodb
+
+networks:
+  uiip-net:
+    driver: bridge
+
+volumes:
+  kafka_data:
+  nifi_data:
+  nifi_conf:
+  nifi_database:
+  nifi_flowfile:
+  nifi_content:
+  nifi_provenance:
+  nifi_state:
+  mongo_data:
+  neo4j_data:
+  neo4j_logs:
+  opensearch_data:
+  minio_data:
+  grafana_data:
+  nutch_data:

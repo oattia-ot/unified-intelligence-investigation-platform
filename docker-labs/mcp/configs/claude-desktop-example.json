@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "neo4j": {
+      "command": "uvx",
+      "args": ["neo4j-mcp-server"],
+      "env": {
+        "NEO4J_URI": "bolt://localhost:7018",
+        "NEO4J_USERNAME": "neo4j",
+        "NEO4J_PASSWORD": "uiip_demo_password",
+        "NEO4J_DATABASE": "neo4j"
+      }
+    },
+    "opensearch": {
+      "command": "uvx",
+      "args": ["opensearch-mcp-server-py"],
+      "env": {
+        "OPENSEARCH_HOSTS": "http://localhost:7019"
+      }
+    },
+    "grafana": {
+      "command": "uvx",
+      "args": ["mcp-grafana"],
+      "env": {
+        "GRAFANA_URL": "http://localhost:7022",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN": "replace-with-token"
+      }
+    },
+    "minio": {
+      "command": "uvx",
+      "args": ["minio-mcp-server"],
+      "env": {
+        "MINIO_ENDPOINT": "localhost:7020",
+        "MINIO_ACCESS_KEY": "uiip",
+        "MINIO_SECRET_KEY": "uiip_demo_password",
+        "MINIO_USE_SSL": "false"
+      }
+    }
+  }
+}

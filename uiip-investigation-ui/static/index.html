@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/static/favicon.ico">
+<title>UIIP Investigation v0r2m10</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@300;400;600&display=swap">
+<style>
+/* Matches UIIP Control Panel IBM/Carbon style */
+html body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 16rem minmax(0,1fr);
+  grid-template-rows: 3rem 1fr;
+  background: #f4f4f4;
+  color: #161616;
+  font: 400 14px/1.43 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+}
+.topbar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 0 1rem;
+  background: #161616;
+  color: #fff;
+  font-weight: 600;
+}
+aside {
+  grid-column: 1;
+  position: sticky;
+  top: 3rem;
+  align-self: stretch;
+  height: calc(100vh - 3rem);
+  width: auto;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  background: #fff;
+  color: #161616;
+  border-right: 1px solid #e0e0e0;
+  box-sizing: border-box;
+}
+aside .brand {
+  padding: 1rem;
+  margin: 0;
+  color: #161616;
+  font-weight: 600;
+  border-bottom: 1px solid #e0e0e0;
+}
+aside .brand small {
+  display: block;
+  color: #525252;
+  font-weight: 400;
+  font-size: .85rem;
+}
+aside nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: .5rem 0;
+}
+aside nav button {
+  margin: 0;
+  padding: .6rem 1rem;
+  text-align: left;
+  background: transparent;
+  color: #525252;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+  font: inherit;
+  min-height: 2.5rem;
+}
+aside nav button:hover {
+  background: #e8e8e8;
+  color: #161616;
+}
+aside nav button.active {
+  background: #e0e0e0;
+  color: #161616;
+  border-left-color: #0f62fe;
+  font-weight: 600;
+}
+main {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2rem 2rem;
+  max-width: none;
+}
+main header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 0 1rem;
+}
+main header h1 {
+  margin: 0 auto 0 0;
+  font-size: 2rem;
+  font-weight: 300;
+}
+.layer-badge {
+  background: #e0e0e0;
+  color: #161616;
+  padding: .25rem .75rem;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.card, .panel {
+  background: #fff;
+  color: #161616;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 1rem;
+  margin: 0 0 1rem;
+}
+.card h3 {
+  margin: 0 0 .5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.card p, .card li {
+  color: #525252;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.card ul {
+  padding-left: 1.2rem;
+  margin: .5rem 0;
+}
+.status {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.status.ok { background: #24a148; }
+.status.warn { background: #f1c21b; }
+.status.off { background: #8d8d8d; }
+button.action, button.primary {
+  background: #0f62fe;
+  color: #fff;
+  border: 1px solid transparent;
+  padding: 0 1rem;
+  border-radius: 0;
+  cursor: pointer;
+  font: inherit;
+  min-height: 2.5rem;
+  margin-top: .75rem;
+}
+button.action:hover, button.primary:hover {
+  background: #0050e6;
+}
+button.secondary {
+  background: #393939;
+  color: #fff;
+}
+button.secondary:hover {
+  background: #4c4c4c;
+}
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .75rem 1rem; text-align: left; border-bottom: 1px solid #e0e0e0; }
+th { background: #e0e0e0; font-weight: 600; }
+pre, .mono, code {
+  font-family: "IBM Plex Mono", Menlo, Consolas, monospace;
+}
+pre {
+  background: #161616;
+  color: #f4f4f4;
+  padding: 1rem;
+  border-radius: 0;
+  overflow: auto;
+}
+.mono {
+  background: #f4f4f4;
+  padding: .5rem .75rem;
+  display: inline-block;
+  margin-top: .25rem;
+}
+a { color: #0f62fe; }
+.chat {
+  background: #f4f4f4;
+  border: 1px solid #e0e0e0;
+  padding: 1rem;
+  height: 280px;
+  overflow-y: auto;
+  margin-bottom: .75rem;
+  font-size: .9rem;
+}
+.chat .user { color: #0f62fe; font-weight: 600; }
+.chat .agent { color: #24a148; }
+.input-row {
+  display: flex;
+  gap: .5rem;
+}
+.input-row input {
+  flex: 1;
+  font: inherit;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 1px solid #8d8d8d;
+  border-radius: 0;
+  background: #f4f4f4;
+  color: #161616;
+  box-sizing: border-box;
+}
+.hidden { display: none; }
+footer {
+  margin-top: 2rem;
+  color: #525252;
+  font-size: .8rem;
+  border-top: 1px solid #e0e0e0;
+  padding-top: 1rem;
+}
+:focus-visible { outline: 2px solid #0f62fe; outline-offset: -2px; }
+@media (max-width: 760px) {
+  html body { grid-template-columns: minmax(0,1fr); grid-template-rows: 3rem auto 1fr; }
+  aside { height: auto; position: static; }
+  main { grid-column: 1; padding: 0 1rem 2rem; }
+}
+.topbar img { border-radius: 4px; }
+.hero { margin: 0 0 1rem; max-width: 1200px; background: #161616; }
+.hero img { display: block; width: 100%; height: auto; }
+.about { max-width: 1200px; box-sizing: border-box; }
+.about h2 { margin: 0 0 .5rem; font-size: 1.5rem; font-weight: 300; }
+.about p { max-width: 70ch; }
+.bar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.bar h2 { margin: 0 auto 0 0; }
+.lab-panel details { margin-top: .75rem; }
+.lab-panel pre { background: #161616; color: #f4f4f4; padding: 1rem; overflow: auto; font-family: "IBM Plex Mono", Menlo, Consolas, monospace; }
+.lab-panel .row { display: flex; gap: 1rem; }
+.lab-panel .row span { flex: 1; }
+.lab-panel .snippet { margin: .75rem 0; border: 1px solid #393939; }
+.lab-panel .snippet-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #262626; color: #c6c6c6; padding: .3rem .75rem;
+  font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: .75rem;
+}
+.lab-panel .snippet-bar .lang { text-transform: lowercase; letter-spacing: .02em; }
+.lab-panel .snippet-bar button.copy {
+  background: transparent; color: #f4f4f4; border: 1px solid #525252;
+  padding: .1rem .55rem; font: inherit; font-size: .75rem; cursor: pointer; border-radius: 2px;
+}
+.lab-panel .snippet-bar button.copy:hover { background: #393939; }
+.lab-panel .snippet-bar button.copy.done { color: #42be65; border-color: #42be65; }
+.lab-panel .snippet pre { margin: 0; border-radius: 0; }
+.legend { color: #525252; font-size: .85rem; }
+.legend .status { margin-left: .75rem; }
+.legend .status:first-child { margin-left: 0; }
+#overview .card { font: inherit; text-align: left; cursor: pointer; border-top: 3px solid transparent; }
+#overview .card:hover { border-top-color: #0f62fe; }
+#overview .card span { display: block; color: #525252; }
+.card { margin: 0; }
+@media (max-width: 760px) {
+  aside .brand { display: none; }
+  aside { top: 3rem; position: sticky; z-index: 10; }
+  aside nav { flex-direction: row; overflow-x: auto; padding: 0; }
+  aside nav button { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
+  aside nav button.active { border-bottom-color: #0f62fe; }
+  aside { min-width: 0; }
+  .input-row input { min-width: 0; }
+  .cards { grid-template-columns: minmax(0,1fr); }
+  main header h1 { font-size: 1.5rem; }
+  .layer-badge { white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="topbar"><img src="/static/favicon.ico" alt="" width="24" height="24">UIIP Investigation v0r2m10</div>
+<aside>
+  <div class="brand">UIIP <small>Investigation v0r2m10</small></div>
+  <nav id="nav">
+    <button class="active" data-layer="overview">Overview</button>
+    <button data-layer="collection">1 · Collection & Sources</button>
+    <button data-layer="ingest">2 · Ingest</button>
+    <button data-layer="process">3 · Process & Enrich</button>
+    <button data-layer="store">4 · Polyglot Store</button>
+    <button data-layer="analyze">5 · Analyze</button>
+    <button data-layer="investigate">6 · Investigate & Decide</button>
+    <button data-layer="governance">Security & Governance</button>
+    <button data-layer="labs">Hands-on labs</button>
+    <button data-layer="about">About</button>
+  </nav>
+</aside>
+<main>
+  <header>
+    <h1 id="page-title">UIIP Investigation v0r2m10</h1>
+    <div class="layer-badge" id="layer-badge">All Layers</div>
+  </header>
+
+  <!-- OVERVIEW -->
+  <section id="overview" class="layer">
+    <div class="cards">
+      <button type="button" class="card" data-go="collection"><h3>Collection</h3><span>Nutch web crawl, SIGINT sensors, HUMINT reports, VISINT media, External APIs</span></button>
+      <button type="button" class="card" data-go="ingest"><h3>Ingest</h3><span>NiFi flows, Kafka topics, Schema Registry, API Gateway</span></button>
+      <button type="button" class="card" data-go="process"><h3>Process & Enrich</h3><span>Tika extraction, OCR/STT, Airflow orchestration, dbt transforms, Spark/Flink</span></button>
+      <button type="button" class="card" data-go="store"><h3>Polyglot Store</h3><span>MongoDB cases, Neo4j graph, OpenSearch full-text, MinIO evidence</span></button>
+      <button type="button" class="card" data-go="analyze"><h3>Analyze</h3><span>Neo4j GDS, LangChain RAG, Entity resolution & correlation</span></button>
+      <button type="button" class="card" data-go="investigate"><h3>Investigate</h3><span>MCP Agent Access Layer — query any store with natural language</span></button>
+    </div>
+    <div class="panel">
+      <h3>Current Lab Status</h3>
+      <p>Core services (NiFi, Kafka, MongoDB, Neo4j, OpenSearch, MinIO, Keycloak) + Tika + Grafana are defined in docker-compose. MCP servers are documented in Lab 7.</p>
+    </div>
+    <div class="panel">
+      <h3>Architecture: Existing and Future Components</h3>
+      <img src="/static/uiip-architecture-status.svg" alt="UIIP architecture diagram showing existing and future components across layers" style="width:100%; height:auto; border:1px solid #e0e0e0;">
+    </div>
+  </section>
+
+  <!-- COLLECTION -->
+  <section id="collection" class="layer hidden">
+    <div class="cards">
+      <div class="card">
+        <h3><span class="status ok"></span> Nutch (Web Crawler)</h3>
+        <p>Apache Nutch for open-source intelligence collection from the web.</p>
+        <ul>
+          <li>Seed URLs configured</li>
+          <li>Crawl job: idle (lab)</li>
+          <li>Output → Kafka topic <code>nutch-raw</code></li>
+        </ul>
+        <button class="action" onclick="alert('In a full lab: docker compose up nutch\nThen trigger crawl via Nutch API or UI')">Start Crawl (demo)</button>
+      </div>
+      <div class="card">
+        <h3><span class="status ok"></span> HUMINT</h3>
+        <p>Human source reports (JSON). Sample: HUM-2026-001</p>
+        <button class="action" onclick="showSample('humint')">View Sample Report</button>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> VISINT / SIGINT</h3>
+        <p>Media metadata and sensor feeds. Upload or simulate in lab.</p>
+        <button class="action" onclick="alert('Drop files into workspace/sample-data/ or use MinIO console')">Upload Media</button>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> External APIs</h3>
+        <p>OSINT APIs, threat intel feeds. Routed via API Gateway → NiFi.</p>
+      </div>
+    </div>
+    <div class="panel" id="sample-output" style="display:none;">
+      <h3>Sample Output</h3>
+      <pre id="sample-pre"></pre>
+    </div>
+  </section>
+
+  <!-- INGEST -->
+  <section id="ingest" class="layer hidden">
+    <div class="cards">
+      <div class="card">
+        <h3><span class="status ok"></span> Apache NiFi</h3>
+        <p>Flow-based ingestion, validation, provenance.</p>
+        <a href="https://localhost:7012/nifi" target="_blank">Open NiFi UI</a>
+      </div>
+      <div class="card">
+        <h3><span class="status ok"></span> Apache Kafka</h3>
+        <p>Topics: humint, visint, nutch-raw, alerts</p>
+        <div class="mono">uiip-kafka:9092</div>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> Schema Registry</h3>
+        <p>Karapace / Confluent — recommended addition (see ADDITIONAL_COMPONENTS.md)</p>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> API Gateway</h3>
+        <p>Kong or similar for external API access control.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section id="process" class="layer hidden">
+    <div class="cards">
+      <div class="card">
+        <h3><span class="status ok"></span> Apache Tika</h3>
+        <p>Document & media text extraction (port 7013).</p>
+        <button class="action" onclick="alert('curl -T sample.pdf http://localhost:7013/tika')">Test Extraction</button>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> OCR / STT</h3>
+        <p>Tesseract or Whisper pipelines (future enrichment). Reserved host port 7015.</p>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> Airflow</h3>
+        <p>Orchestration of enrichment DAGs. Community MCP available. Reserved host port 7014.</p>
+      </div>
+      <div class="card">
+        <h3><span class="status ok"></span> dbt</h3>
+        <p>Transformations & Semantic Layer. Official MCP server. No host port — use docker exec.</p>
+      </div>
+      <div class="card">
+        <h3><span class="status off"></span> Spark / Flink</h3>
+        <p>Stream & batch processing (heavy — run as separate jobs).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORE -->
+  <section id="store" class="layer hidden">
+    <div class="cards">
+      <div class="card">
+        <h3><span class="status ok"></span> MongoDB</h3>
+        <p>Cases, operational metadata.</p>
+        <div class="mono">localhost:7016</div>
+      </div>
+      <div class="card">
+        <h3><span class="status ok"></span> Neo4j</h3>
+        <p>Entities & relationships. APOC installed; GDS not installed.</p>
+        <a href="http://localhost:7017" target="_blank">Open Browser</a>
+      </div>
+      <div class="card">
+        <h3><span class="status ok"></span> OpenSearch</h3>
+        <p>Full-text & hybrid search.</p>
+        <div class="mono">localhost:7019</div>
+      </div>
+      <div class="card">
+        <h3><span class="status ok"></span> MinIO</h3>
+        <p>Evidence object store. Iceberg tables are planned.</p>
+        <a href="http://localhost:7021" target="_blank">MinIO Console</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYZE -->
+  <section id="analyze" class="layer hidden">
+    <div class="cards">
+      <div class="card">
+        <h3><span class="status warn"></span> Graph Analytics (Neo4j GDS)</h3>
+        <p>PageRank, community detection, shortest paths on confirmed relationships.</p>
+        <button class="action" onclick="alert('Use Neo4j MCP or Browser:\nCALL gds.graph.project(...)')">Run Algorithm (demo)</button>
+      </div>
+      <div class="card">
+        <h3>AI / RAG (LangChain)</h3>
+        <p>Evidence-grounded answers with source citations. See Lab 5.</p>
+        <button class="action" onclick="document.getElementById('rag-query').focus()">Ask a Question</button>
+        <input id="rag-query" placeholder="What is known about Organization Alpha?" style="width:100%;margin-top:.5rem;">
+      </div>
+      <div class="card">
+        <h3>Correlation & Entity Resolution</h3>
+        <p>Propose matches across sources; analyst confirms before graph write.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVESTIGATE -->
+  <section id="investigate" class="layer hidden">
+    <div class="panel">
+      <h3>MCP Agent Access Layer</h3>
+      <p>Connect any MCP-compatible client (Claude, Cursor, etc.) to the platform. See Lab 7 for full setup.</p>
+      <div class="chat" id="agent-chat">
+        <div class="agent">Agent: Ready. I can query Neo4j, OpenSearch, MinIO, MongoDB, and more via MCP tools. What would you like to investigate?</div>
+      </div>
+      <div class="input-row">
+        <input id="agent-input" placeholder="e.g. Find all documents mentioning Organization Alpha and show related people">
+        <button class="action" onclick="sendAgent()">Send</button>
+      </div>
+      <p style="margin-top:1rem;color:#525252;font-size:.85rem;">
+        Official MCP: Neo4j, MongoDB, OpenSearch, MinIO, dbt, Grafana.<br>
+        Community MCP: Kafka, Airflow, NiFi, Keycloak.
+      </p>
+    </div>
+  </section>
+
+  <!-- GOVERNANCE -->
+  <section id="governance" class="layer hidden">
+    <div class="cards">
+      <div class="card">
+        <h3><span class="status ok"></span> Keycloak</h3>
+        <p>Identity & Access Management.</p>
+        <a href="http://localhost:7023" target="_blank">Admin Console</a>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> OPA</h3>
+        <p>Policy decision point for agent actions and data access.</p>
+      </div>
+      <div class="card">
+        <h3><span class="status warn"></span> OpenMetadata</h3>
+        <p>Data catalog, lineage, and governance.</p>
+      </div>
+      <div class="card">
+        <h3><span class="status ok"></span> Observability</h3>
+        <p>Grafana runs in the lab. OpenTelemetry is planned.</p>
+        <a href="http://localhost:7022" target="_blank">Open Grafana</a>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Audit & Provenance</h3>
+      <p>NiFi provenance, evidence hashing (SHA-256), and analyst review flags ensure traceability. Agents propose; humans decide.</p>
+    </div>
+  </section>
+
+  <section id="labs" class="layer hidden">
+    <div id="lab-list">
+      <div class="panel"><p>Loading hands-on labs…</p></div>
+    </div>
+  </section>
+
+  <section id="about" class="layer hidden">
+    <figure class="hero"><img src="/static/uiip-hades-hero.webp" width="1672" height="941" alt="UIIP artwork: a crowned figure holds a glowing networked basketball among intelligence screens. From scattered clues to a complete picture."></figure>
+    <div class="panel about">
+      <h2>From scattered clues to a complete picture</h2>
+      <p>The Unified Intelligence & Investigation Platform (UIIP) brings source reports, media, web data and external feeds into one investigation workspace. Version <strong>v0r2m10</strong>.</p>
+      <p>Work moves from collection through ingest, enrichment, correlation, analysis and investigation to a decision. Agents propose, and analysts decide.</p>
+      <p>This is a local lab demo. Agent replies and several controls are simulated.</p>
+      <p>Explore the <a href="#labs">Hands-on labs</a> for step-by-step tutorials (including Nutch collection and dbt transforms). Manage the platform from the <a href="http://localhost:7001/" target="_blank" rel="noopener">Control Panel (http://localhost:7001/)</a>.</p>
+    </div>
+  </section>
+
+  <p class="legend hidden" id="legend"><span class="status ok"></span>Available <span class="status warn"></span>Partial or planned <span class="status off"></span>Not included. These are fixed lab notes, not live checks.</p>
+
+  <footer>
+    UIIP Lab UI · Matches the Enhanced Architecture with MCP Agent Access Layer · Local demo only
+  </footer>
+</main>
+
+<script>
+const titles = {
+  overview: "UIIP Investigation v0r2m10",
+  collection: "1 · Collection & Sources",
+  ingest: "2 · Ingest",
+  process: "3 · Process & Enrich",
+  store: "4 · Polyglot Store",
+  analyze: "5 · Analyze",
+  investigate: "6 · Investigate & Decide",
+  governance: "Security & Governance",
+  labs: "Hands-on labs"
+};
+const badges = {
+  overview: "All Layers",
+  collection: "Layer 1",
+  ingest: "Layer 2",
+  process: "Layer 3",
+  store: "Layer 4",
+  analyze: "Layer 5",
+  investigate: "Layer 6",
+  governance: "Cross-cutting",
+  labs: "Tutorials"
+};
+
+titles.about = "About UIIP";
+badges.about = "Platform";
+
+function showLayer() {
+  const layer = titles.hasOwnProperty(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  document.querySelectorAll("#nav button").forEach(b => {
+    const on = b.dataset.layer === layer;
+    b.classList.toggle("active", on);
+    on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".layer").forEach(s => s.classList.toggle("hidden", s.id !== layer));
+  document.getElementById("page-title").textContent = titles[layer];
+  document.getElementById("layer-badge").textContent = badges[layer];
+  document.getElementById("legend").classList.toggle("hidden", !document.querySelector("#" + layer + " .status"));
+}
+document.querySelectorAll("[data-layer], [data-go]").forEach(b =>
+  b.addEventListener("click", () => {
+    location.hash = b.dataset.layer || b.dataset.go;
+    window.scrollTo(0, 0);
+    if ((b.dataset.layer || b.dataset.go) === "labs") loadLabs();
+  }));
+window.addEventListener("hashchange", showLayer);
+showLayer();
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+function guide(md) {
+  const inline = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  return md.split(/^\s*```/m).map((part, i) => {
+    if (i % 2) {
+      const [lang, ...code] = part.split("\n");
+      if (lang.trim() === "mermaid") return "";
+      const body = code.join("\n").trimEnd();
+      const label = esc(lang.trim() || "code");
+      return `<div class="snippet"><div class="snippet-bar"><span class="lang">${label}</span><button type="button" class="copy" data-copy>Copy</button></div><pre class="code">${esc(body)}</pre></div>`;
+    }
+    return part.split("\n").slice(i ? 0 : 1).map((l) => {
+      if (/^!\[|^\[(←|All labs)|^\s*\|[-| ]+\|\s*$|^\*\*(Goal|Services needed|Business goal|UIIP use case)/.test(l) || !l.trim()) return "";
+      if (/^\s*\|/.test(l)) return `<p class="row">${l.trim().replace(/^\||\|$/g, "").split("|").map((c) => `<span>${inline(c.trim())}</span>`).join("")}</p>`;
+      const h = l.match(/^#+\s+(.*)/);
+      return h ? `<h3>${inline(h[1])}</h3>` : `<p>${inline(l)}</p>`;
+    }).join("");
+  }).join("");
+}
+
+async function loadLabs() {
+  const box = document.getElementById("lab-list");
+  if (!box || box.dataset.loaded) return;
+  try {
+    const labs = await (await fetch("/api/labs")).json();
+    box.innerHTML = labs.length ? labs.map((l) => `<div class="panel lab-panel">
+      <div class="bar"><h2>${esc(l.title)}</h2>
+        <span class="layer-badge">${esc(l.layer || "")}</span>
+        ${l.services.length ? `<a class="action" href="http://localhost:7001/" target="_blank" rel="noopener">Start ${esc(l.services.join(", "))} in Control Panel</a>` : ""}
+        <a href="${esc(l.url)}" target="_blank" rel="noopener">Open on GitHub</a></div>
+      <p>${esc(l.goal)}</p>
+      <details><summary>Read the guide</summary>${guide(l.text)}</details>
+    </div>`).join("")
+      : '<div class="panel">No lab guides found. Check the labs folder (docker-labs/labs).</div>';
+    box.dataset.loaded = "1";
+  } catch (e) {
+    box.innerHTML = '<div class="panel">Could not load labs: ' + esc(e.message) + '</div>';
+  }
+}
+
+const _origShow = showLayer;
+window.addEventListener("hashchange", () => { if (location.hash === "#labs") loadLabs(); });
+if (location.hash === "#labs") loadLabs();
+
+function showSample(type) {
+  const pre = document.getElementById("sample-pre");
+  const box = document.getElementById("sample-output");
+  if (type === "humint") {
+    pre.textContent = JSON.stringify({
+      source: "HUMINT",
+      type: "report",
+      id: "HUM-2026-001",
+      title: "Sample Human Source Report",
+      classification: "UNCLASSIFIED",
+      entities: ["Organization Alpha", "Person Beta"]
+    }, null, 2);
+  }
+  box.style.display = "block";
+}
+
+function addMessage(who, text) {
+  const chat = document.getElementById("agent-chat");
+  const div = document.createElement("div");
+  div.className = who;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function sendAgent() {
+  const input = document.getElementById("agent-input");
+  const q = input.value.trim();
+  if (!q) return;
+  addMessage("user", `You: ${q}`);
+  setTimeout(() => {
+    addMessage("agent", `Agent: (MCP simulation) Searching OpenSearch and Neo4j for "${q}"… Found 3 documents and 2 related entities. Sources: HUM-2026-001, CASE-001. Full results available via connected MCP tools.`);
+  }, 600);
+  input.value = "";
+}
+document.getElementById("agent-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendAgent();
+});
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("button.copy[data-copy]");
+  if (!btn) return;
+  const pre = btn.closest(".snippet") && btn.closest(".snippet").querySelector("pre");
+  if (!pre) return;
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = "Copied";
+    btn.classList.add("done");
+    setTimeout(() => { btn.textContent = old; btn.classList.remove("done"); }, 1500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(pre.textContent).then(done).catch(() => { btn.textContent = "Failed"; });
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = pre.textContent;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (_) { btn.textContent = "Failed"; }
+    ta.remove();
+  }
+});
+</script>
+</body>
+</html>

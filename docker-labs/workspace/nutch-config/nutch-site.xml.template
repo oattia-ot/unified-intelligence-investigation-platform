@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+
+<!--
+  Crawler config. Seed URLs are in workspace/nutch-seeds/seed.txt.
+  Included (HTTP 200):
+    https://example.com/
+    https://example.org/
+    https://www.wikipedia.org/
+    https://en.wikipedia.org/wiki/Open-source_intelligence
+    https://en.wikipedia.org/wiki/Web_crawler
+    https://www.bbc.com/news
+    https://www.un.org/en/
+    https://www.who.int/
+    https://www.nasa.gov/
+  Excluded (not 200):
+    https://www.reuters.com/  (HTTP 401)
+-->
+<configuration>
+  <property>
+    <name>http.agent.name</name>
+    <value>UIIPLabCrawler</value>
+  </property>
+  <property>
+    <name>http.robots.agents</name>
+    <value>UIIPLabCrawler,*</value>
+  </property>
+  <property>
+    <name>http.agent.description</name>
+    <value>UIIP lab crawler for local Nutch exercises</value>
+  </property>
+  <property>
+    <name>http.agent.url</name>
+    <value>https://example.com/</value>
+  </property>
+  <property>
+    <name>http.agent.email</name>
+    <value>lab@example.com</value>
+  </property>
+  <property>
+    <name>fetcher.threads.fetch</name>
+    <value>2</value>
+  </property>
+  <property>
+    <name>fetcher.max.crawl.delay</name>
+    <value>10</value>
+  </property>
+</configuration>
